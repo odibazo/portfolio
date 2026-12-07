@@ -2,7 +2,6 @@ import Head from 'next/head';
 import Image from 'next/image';
 import styles from '../styles/Home.module.css';
 import CursorTrail from '../components/CursorTrail';
-import ProjectOrbit from '../components/ProjectOrbit';
 
 const projects = [
   { title: 'WLW', category: 'Dating & community · UX/UI webapp · Live demo', image: '/images/wlw-v20-portfolio-mockup.svg', href: 'https://wlw-bcn-demo-libre.vercel.app', inProgress: true, unoptimized: true, alt: 'WLW Barcelona V20: dark titanium design mockup of discovery, plans and community events' },
@@ -95,7 +94,29 @@ export default function Home() {
             <p className={styles.sectionNumber}>01</p>
             <div><p className={styles.kicker}>Selected work</p><h2>Projects shaped around clarity, learning and visual impact.</h2></div>
           </div>
-          <ProjectOrbit projects={projects} />
+          <div className={styles.projectGrid}>
+            {projects.map((project, index) => {
+              const CardTag = project.href ? 'a' : 'article';
+              return (
+              <CardTag
+                key={project.title}
+                className={styles.projectCard}
+                href={project.href}
+                target={project.href && project.href.startsWith('http') ? '_blank' : undefined}
+                rel={project.href && project.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                aria-label={project.href ? `${project.title}, open project` : undefined}
+              >
+                <div className={[styles.projectImage, project.mockup ? styles.projectMockup : ''].filter(Boolean).join(' ')}>
+                  <Image src={project.image} alt={project.alt || project.title} fill sizes="(max-width: 760px) 100vw, 50vw" unoptimized={project.unoptimized} />
+                  {project.inProgress && <span className={styles.progressRibbon}>IN PROGRESS</span>}
+                  <div className={styles.projectOverlay}>
+                    <span>{project.href ? '↗' : String(index + 1).padStart(2, '0')}</span>
+                  </div>
+                </div>
+                <div className={styles.projectMeta}><h3>{project.title}</h3><p>{project.category}</p></div>
+              </CardTag>
+            )})}
+          </div>
           <a href="https://www.behance.net/ODIBAZO" target="_blank" rel="noopener noreferrer" className={styles.textLink}>
             Explore more projects on Behance <span aria-hidden="true">↗</span>
           </a>

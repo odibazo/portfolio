@@ -5,22 +5,24 @@ import styles from '../styles/ProjectOrbit.module.css';
 
 const wrap = (n, length) => ((n % length) + length) % length;
 const distance = (n, length) => wrap(n + length / 2, length) - length / 2;
-// Asymmetric spatial choreography: x, y, z, yaw, pitch, roll, scale, blur.
-const poses = [
-  [-.91,-.44,-.25, 34, 13,-21,.72,5],
-  [-.63, .30, .30,-29,-14, 19,1.10,5],
-  [-.43,-.36, .12, 49, 18,-15,.94,1.6],
-  [ .19, .10, .22,-23, 24,-12,1.00,0],
-  [ .57, .47,-.36, 16, 29, 13,.82,2.4],
-  [ .30,-.60,-.48,-38,-19, 17,.73,3],
-  [ .91,-.14,-.85, 32, 12,-18,.60,6],
-];
+// Ten evenly spaced perimeter positions surrounding one featured project.
+// Coordinates are relative to the stage, not to the individual image.
 function pose(offset) {
-  const x = Math.max(0,Math.min(6,offset+3));
-  const a=poses[Math.floor(x)], b=poses[Math.min(6,Math.floor(x)+1)];
-  return a.map((v,i)=>v+(b[i]-v)*(x-Math.floor(x)));
+  const d=Math.abs(offset);
+  if(d<.001) return [0,0,.25,0,0,0,1,0];
+  const ring=(slot)=>{
+    const rank=slot<0?slot+11:slot;
+    const angle=(rank-1)*Math.PI*2/10-Math.PI/2;
+    const x=Math.cos(angle), y=Math.sin(angle);
+    return [x,y,-.18+.08*y,-x*9,-y*5,x*3,.78,0];
+  };
+  if(d<1) {
+    const center=[0,0,.25,0,0,0,1,0], edge=ring(Math.sign(offset));
+    return center.map((v,i)=>v+(edge[i]-v)*d);
+  }
+  const lo=Math.floor(offset), hi=Math.ceil(offset), p=ring(lo), q=ring(hi);
+  return p.map((v,i)=>v+(q[i]-v)*(offset-lo));
 }
-
 function PreviewImage({ project, sizes, className }) {
   return <Image src={project.image} alt={project.alt || project.title} fill sizes={sizes}
     unoptimized={project.unoptimized} className={className} draggable={false} />;
@@ -181,16 +183,16 @@ export default function ProjectOrbit({ projects }) {
         {projects.map((p,i) => {
           const offset = distance(i - position, count);
           const [x,y,z,yaw,pitch,roll,scale,blur] = pose(offset);
-          const visible = Math.abs(offset) < 3.4;
+          const visible = true;
           const active = i === index;
           return <button key={p.title} type="button" className={styles.card} tabIndex={active ? 0 : -1}
             aria-label={active ? (p.href ? 'Open ' : 'Enlarge ') + p.title : 'Select ' + p.title}
             aria-hidden={!visible || undefined} data-active={active}
             style={{'--x':x,'--y':y,'--z':z,'--yaw':yaw+'deg','--pitch':pitch+'deg','--roll':roll+'deg','--scale':scale,'--blur':blur+'px','--delay':-(i%5)*1.3+'s',
-              opacity:visible ? Math.min(1,Math.max(0,(3.4-Math.abs(offset))*2)) : 0,
+              opacity:1,
               zIndex: active? 100 : Math.round((z+1)*50), pointerEvents:visible?'auto':'none'}}
             onClick={event => { if (ignoreClick.current) return; if (active) activate(p,event); else select(Math.round(position + distance(i-position,count))); }}>
-            <div className={styles.art}><PreviewImage project={p} sizes="(max-width: 760px) 72vw, 460px" />
+            <div className={styles.art}><PreviewImage project={p} sizes={active ? "(max-width: 760px) 55vw, 420px" : "(max-width: 760px) 25vw, 220px"} />
               {p.inProgress && <span className={styles.ribbon}>IN PROGRESS</span>}
             </div>
 

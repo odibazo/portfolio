@@ -69,3 +69,17 @@
 .ticks{max-width:950px;margin-inline:auto}
 @media(max-width:760px){.stage{--travel:clamp(115px,39vw,260px);--lift:clamp(130px,37vw,250px);--depth:115px;aspect-ratio:.86;perspective:560px;margin-top:18px}.card{width:clamp(165px,61vw,330px)}.card .art{filter:blur(calc(var(--blur)*.65))}.card[data-active=true] .art{filter:none}.sceneLabel{font-size:.5rem;top:12px;left:12px}.hint{max-width:110px}.deck{padding-top:18px}}
 @media(prefers-reduced-motion:reduce){.card,.card .art{animation:none;transition:none}}
+
+/* V03: a full-bleed, ordered perimeter with no separate black box. */
+.stage{--travel:calc(50vw - clamp(115px,12vw,220px));--lift:clamp(125px,25vh,245px);--depth:120px;width:100vw;max-width:none;margin:30px 0 0 calc(50% - 50vw);height:clamp(530px,76vh,820px);aspect-ratio:auto;background:transparent;perspective:1600px;perspective-origin:50% 50%;overflow:hidden}
+.sceneLabel{display:none}
+.card{top:50%;left:50%;width:clamp(125px,15vw,250px);transform:translate(-50%,-50%) translate3d(calc(var(--x)*var(--travel) + var(--mx)*6px),calc(var(--y)*var(--lift) + var(--my)*5px),calc(var(--z)*var(--depth))) rotateZ(calc(var(--roll) + var(--mx)*.8deg)) rotateY(calc(var(--yaw) + var(--mx)*2deg)) rotateX(calc(var(--pitch) - var(--my)*2deg)) scale(var(--scale));transition:transform 650ms cubic-bezier(.22,.75,.22,1),width 650ms cubic-bezier(.22,.75,.22,1);animation:none}
+.card[data-active=true]{width:clamp(260px,28vw,460px)}
+.card .art{filter:none;box-shadow:none;background:transparent;outline:0}
+.card[data-active=true] .art{outline:0}
+.card .art img{object-fit:contain}
+.card[data-active=true] .art img{object-fit:contain}
+.deck,.ticks{max-width:none}
+@media(min-width:761px) and (max-width:1050px){.stage{--travel:calc(50vw - 110px);--lift:185px;height:560px}.card{width:140px}.card[data-active=true]{width:270px}}
+@media(max-width:760px){.stage{--travel:calc(50vw - 53px);--lift:clamp(165px,32vh,245px);--depth:35px;height:clamp(530px,76vh,700px);perspective:1000px;margin-top:18px}.card{width:clamp(65px,23vw,130px)}.card[data-active=true]{width:clamp(150px,48vw,280px)}.card .art{filter:none}.card .ribbon{padding:5px 6px;font-size:.45rem}}
+@media(prefers-reduced-motion:reduce){.card{transition:none;animation:none}}

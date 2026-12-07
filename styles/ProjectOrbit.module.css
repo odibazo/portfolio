@@ -53,3 +53,19 @@
 @keyframes enter{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 @media(max-width:760px){.stage{--travel:clamp(120px,39vw,270px);--depth:155px;height:clamp(315px,91vw,490px);perspective:730px}.card{width:clamp(200px,70vw,340px);top:45%}.deck{align-items:flex-start}.controls{gap:7px;align-items:flex-end}.arrows button{width:44px;height:44px}.hint{font-size:.55rem;max-width:95px;text-align:right}.now p{font-size:.76rem}.edition{font-size:.57rem;letter-spacing:.07em}.switcher button{padding:9px 12px}.guide{bottom:12%}.cardMeta{padding:9px 10px}.ticks button{padding-inline:1px}.open{padding:11px 14px}}
 @media(prefers-reduced-motion:reduce){.card,.dialog{transition:none;animation:none}.stage{display:none}}
+
+/* V02 — spatial composition, not a row of cards. */
+.stage{--travel:clamp(210px,37vw,520px);--lift:clamp(200px,32vw,420px);--depth:clamp(160px,24vw,310px);--mx:0;--my:0;max-width:950px;margin:26px auto 0;height:auto;aspect-ratio:1.13;min-height:0;background:#030303;perspective:850px;perspective-origin:50% 48%;isolation:isolate}
+.sceneLabel{position:absolute;top:17px;left:18px;color:#777;font-size:.57rem;letter-spacing:.14em;pointer-events:none;z-index:110}
+.card{top:50%;left:50%;width:clamp(205px,38vw,460px);border:0;border-radius:0;background:transparent;overflow:visible;box-shadow:none;transform:translate(-50%,-50%) translate3d(calc(var(--x)*var(--travel) + var(--mx)*11px),calc(var(--y)*var(--lift) + var(--my)*8px),calc(var(--z)*var(--depth))) rotateZ(calc(var(--roll) + var(--mx)*1.2deg)) rotateY(calc(var(--yaw) + var(--mx)*3deg)) rotateX(calc(var(--pitch) - var(--my)*3deg)) scale(var(--scale));transition:transform 680ms cubic-bezier(.22,.75,.22,1),opacity 400ms ease;animation:orbitDrift 8s ease-in-out infinite;animation-delay:var(--delay)}
+.card[data-active=true]{border:0}
+.card .art{aspect-ratio:4/3;box-shadow:0 12px 35px rgba(0,0,0,.25);filter:blur(var(--blur));transition:filter 650ms ease;background:#171719}
+.card[data-active=true] .art{filter:none;outline:1px solid rgba(244,241,234,.18)}
+.card:focus-visible{outline-offset:8px}
+.stage[data-dragging=true] .card{transition:none;animation-play-state:paused}
+@keyframes orbitDrift{0%,100%{translate:0 0}50%{translate:0 -4px}}
+.deck{max-width:950px;margin:auto;padding-top:24px}
+.now h3{font-size:clamp(1.9rem,3.8vw,3.7rem)}
+.ticks{max-width:950px;margin-inline:auto}
+@media(max-width:760px){.stage{--travel:clamp(115px,39vw,260px);--lift:clamp(130px,37vw,250px);--depth:115px;aspect-ratio:.86;perspective:560px;margin-top:18px}.card{width:clamp(165px,61vw,330px)}.card .art{filter:blur(calc(var(--blur)*.65))}.card[data-active=true] .art{filter:none}.sceneLabel{font-size:.5rem;top:12px;left:12px}.hint{max-width:110px}.deck{padding-top:18px}}
+@media(prefers-reduced-motion:reduce){.card,.card .art{animation:none;transition:none}}

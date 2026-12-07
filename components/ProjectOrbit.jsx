@@ -5,6 +5,21 @@ import styles from '../styles/ProjectOrbit.module.css';
 
 const wrap = (n, length) => ((n % length) + length) % length;
 const distance = (n, length) => wrap(n + length / 2, length) - length / 2;
+// Asymmetric spatial choreography: x, y, z, yaw, pitch, roll, scale, blur.
+const poses = [
+  [-.91,-.44,-.25, 34, 13,-21,.72,5],
+  [-.63, .30, .30,-29,-14, 19,1.10,5],
+  [-.43,-.36, .12, 49, 18,-15,.94,1.6],
+  [ .19, .10, .22,-23, 24,-12,1.00,0],
+  [ .57, .47,-.36, 16, 29, 13,.82,2.4],
+  [ .30,-.60,-.48,-38,-19, 17,.73,3],
+  [ .91,-.14,-.85, 32, 12,-18,.60,6],
+];
+function pose(offset) {
+  const x = Math.max(0,Math.min(6,offset+3));
+  const a=poses[Math.floor(x)], b=poses[Math.min(6,Math.floor(x)+1)];
+  return a.map((v,i)=>v+(b[i]-v)*(x-Math.floor(x)));
+}
 
 function PreviewImage({ project, sizes, className }) {
   return <Image src={project.image} alt={project.alt || project.title} fill sizes={sizes}
@@ -25,6 +40,8 @@ export default function ProjectOrbit({ projects }) {
   const opener = useRef(null);
   const stage = useRef(null);
   const initialized = useRef(false);
+  const root = useRef(null);
+  const hovering = useRef(false);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -56,15 +73,38 @@ export default function ProjectOrbit({ projects }) {
   }, [detail]);
 
   function select(next) {
-    setIndex(wrap(next, count));
-    setPosition(next);
+    const n = Math.round(next);
+    setIndex(wrap(n, count));
+    setPosition(n);
   }
-  function step(delta) { select(position + delta); }
+  function step(delta) {
+    setIndex(i=>wrap(i+delta,count));
+    setPosition(p=>Math.round(p)+delta);
+  }
+  useEffect(()=>{
+    if(mode!=='orbit' || reduced || detail) return;
+    function keys(event) {
+      if(!hovering.current || root.current?.contains(event.target) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || /INPUT|TEXTAREA|SELECT/.test(event.target?.tagName) || event.target?.isContentEditable) return;
+      if(event.key==='ArrowLeft'||event.key==='ArrowRight'||event.key==='ArrowUp'||event.key==='ArrowDown'){
+        event.preventDefault();
+        const d=event.key==='ArrowLeft'||event.key==='ArrowUp'?-1:1;
+        setIndex(i=>wrap(i+d,count)); setPosition(p=>Math.round(p)+d);
+      }
+    }
+    window.addEventListener('keydown',keys);
+    return ()=>window.removeEventListener('keydown',keys);
+  },[mode,reduced,detail,count]);
+  function resetPointer() {
+    hovering.current=false;
+    stage.current?.style.setProperty('--mx','0');
+    stage.current?.style.setProperty('--my','0');
+  }
   function activate(project, event) {
     if (ignoreClick.current) return;
     if (project.href) {
       // Preserve current destinations; the existing internal WLW case study remains available separately.
-      if (project.href.startsWith('http')) window.open(project.href, '_blank', 'noopener,noreferrer');
+      if (project.title === 'WLW') window.location.assign('/projects/wlw');
+      else if (project.href.startsWith('http')) window.open(project.href, '_blank', 'noopener,noreferrer');
       else window.location.assign(project.href);
     } else {
       opener.current = event.currentTarget;
@@ -77,6 +117,11 @@ export default function ProjectOrbit({ projects }) {
     gesture.current = { id:event.pointerId, x:event.clientX, y:event.clientY, base:position, horizontal:false, time:event.timeStamp };
   }
   function onMove(event) {
+    if(event.pointerType==='mouse' && stage.current) {
+      const r=stage.current.getBoundingClientRect();
+      stage.current.style.setProperty('--mx',Math.max(-1,Math.min(1,(event.clientX-r.left)/r.width*2-1)).toFixed(3));
+      stage.current.style.setProperty('--my',Math.max(-1,Math.min(1,(event.clientY-r.top)/r.height*2-1)).toFixed(3));
+    }
     const g = gesture.current;
     if (!g || g.id !== event.pointerId) return;
     const dx = event.clientX - g.x, dy = event.clientY - g.y;
@@ -100,7 +145,7 @@ export default function ProjectOrbit({ projects }) {
       const duration = Math.max(80, event.timeStamp - g.time);
       const width = stage.current?.clientWidth || 600;
       const raw = g.base - dx / Math.max(100, Math.min(220, width * .27));
-      const extra = cancelled ? 0 : Math.max(-1.1, Math.min(1.1, -dx / duration * .17));
+      const extra = cancelled ? 0 : Math.max(-.35, Math.min(.35, -dx / duration * .06));
       select(cancelled ? Math.round(position) : Math.round(raw + extra));
       setDragging(false);
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
@@ -109,16 +154,17 @@ export default function ProjectOrbit({ projects }) {
     }
   }
   function onKey(event) {
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    if(mode!=='orbit'||reduced||detail||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey) return;
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)) {
       event.preventDefault();
-      step(event.key === 'ArrowLeft' ? -1 : 1);
+      step(event.key === 'ArrowLeft'||event.key==='ArrowUp' ? -1 : 1);
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
       select(event.key === 'Home' ? 0 : count - 1);
     }
   }
   const current = projects[index];
-  return <div className={styles.root}>
+  return <div ref={root} className={styles.root} onKeyDown={onKey}>
     <div className={styles.toolbar}>
       <div className={styles.edition}><span className={styles.dot} /> ODI ORBIT / SELECTED WORK</div>
       <div className={styles.switcher} role="group" aria-label="Project display">
@@ -128,30 +174,26 @@ export default function ProjectOrbit({ projects }) {
     </div>
     {mode === 'orbit' && !reduced ? <>
       <div ref={stage} className={styles.stage} data-dragging={dragging}
-        role="region" aria-label="Interactive project orbit" tabIndex={0} onKeyDown={onKey}
+        role="region" aria-label="Interactive project orbit. Use arrow keys or drag to explore." tabIndex={0} onPointerEnter={event=>{if(event.pointerType==='mouse') hovering.current=true;}} onPointerLeave={resetPointer}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={event => onUp(event)}
         onPointerCancel={event => onUp(event,true)} onLostPointerCapture={event => onUp(event,true)}>
-        <div className={styles.guide} aria-hidden="true" />
-        <div className={styles.crosshair} aria-hidden="true">+</div>
+        <div className={styles.sceneLabel} aria-hidden="true">FIG. 01 / SPATIAL ARCHIVE</div>
         {projects.map((p,i) => {
           const offset = distance(i - position, count);
-          const angle = offset * Math.PI * 2 / count;
-          const depth = Math.cos(angle);
-          const visible = Math.abs(offset) < 3.65;
+          const [x,y,z,yaw,pitch,roll,scale,blur] = pose(offset);
+          const visible = Math.abs(offset) < 3.4;
           const active = i === index;
           return <button key={p.title} type="button" className={styles.card} tabIndex={active ? 0 : -1}
             aria-label={active ? (p.href ? 'Open ' : 'Enlarge ') + p.title : 'Select ' + p.title}
             aria-hidden={!visible || undefined} data-active={active}
-            style={{'--x': Math.sin(angle).toFixed(4), '--z': (depth-1).toFixed(4),
-              '--y': (Math.abs(Math.sin(angle)) * .34 + (1-depth)*.12).toFixed(4),
-              '--turn': (-Math.sin(angle)*27).toFixed(1)+'deg', '--scale': (.59+.41*Math.max(0,depth)).toFixed(3),
-              opacity:visible ? Math.max(.22,.4+.6*Math.max(0,depth)) : 0,
-              zIndex:Math.round((depth+1)*100), pointerEvents:visible?'auto':'none'}}
+            style={{'--x':x,'--y':y,'--z':z,'--yaw':yaw+'deg','--pitch':pitch+'deg','--roll':roll+'deg','--scale':scale,'--blur':blur+'px','--delay':-(i%5)*1.3+'s',
+              opacity:visible ? Math.min(1,Math.max(0,(3.4-Math.abs(offset))*2)) : 0,
+              zIndex: active? 100 : Math.round((z+1)*50), pointerEvents:visible?'auto':'none'}}
             onClick={event => { if (ignoreClick.current) return; if (active) activate(p,event); else select(Math.round(position + distance(i-position,count))); }}>
             <div className={styles.art}><PreviewImage project={p} sizes="(max-width: 760px) 72vw, 460px" />
               {p.inProgress && <span className={styles.ribbon}>IN PROGRESS</span>}
             </div>
-            <div className={styles.cardMeta}><span>{p.title}</span><span>{String(i+1).padStart(2,'0')}</span></div>
+
           </button>;
         })}
       </div>
@@ -161,7 +203,7 @@ export default function ProjectOrbit({ projects }) {
           <h3>{current.title}</h3><p>{current.category}</p>
           <div className={styles.links}>
             <button type="button" className={styles.open} onClick={event=>activate(current,event)}>{current.href?'Open project':'Enlarge project'} <span aria-hidden="true">↗</span></button>
-            {current.title === 'WLW' && <a className={styles.caseLink} href="/projects/wlw">Case study ↗</a>}
+            {current.title === 'WLW' && <a className={styles.caseLink} href={current.href} target="_blank" rel="noopener noreferrer">Live demo ↗</a>}
           </div>
         </div>
         <div className={styles.controls}>
@@ -169,7 +211,7 @@ export default function ProjectOrbit({ projects }) {
             <button type="button" aria-label="Previous project" onClick={()=>step(-1)}>←</button>
             <button type="button" aria-label="Next project" onClick={()=>step(1)}>→</button>
           </div>
-          <span className={styles.hint}>DRAG / SWIPE TO EXPLORE</span>
+          <span className={styles.hint}>MOVE / DRAG / ARROW KEYS</span>
         </div>
       </div>
       <div className={styles.ticks} role="group" aria-label="Choose a project">
@@ -179,8 +221,8 @@ export default function ProjectOrbit({ projects }) {
     </> : <div className={home.projectGrid}>
       {projects.map((p,i)=> {
         const Tag = p.href ? 'a' : 'button';
-        return <Tag key={p.title} className={home.projectCard+' '+styles.gridCard} href={p.href}
-          type={p.href?undefined:'button'} target={p.href?.startsWith('http')?'_blank':undefined}
+        return <Tag key={p.title} className={home.projectCard+' '+styles.gridCard} href={p.title==='WLW'?'/projects/wlw':p.href}
+          type={p.href?undefined:'button'} target={p.title!=='WLW'&&p.href?.startsWith('http')?'_blank':undefined}
           rel={p.href?.startsWith('http')?'noopener noreferrer':undefined}
           aria-label={(p.href?'Open ':'Enlarge ')+p.title}
           onClick={p.href?undefined:event=>activate(p,event)}>
